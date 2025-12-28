@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>目標達成支援カロリー計算アプリ</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --background-color: #f8f9fa;
+            --surface-color: #ffffff;
+            --text-color: #212529;
+            --danger-color: #dc3545;
+            --success-color: #28a745;
+            --border-radius: 0.5rem;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 1rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 1rem auto;
+            padding: 1.5rem;
+            background-color: var(--surface-color);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: var(--primary-color);
+        }
+
+        .card {
+            background-color: #fff;
+            border: 1px solid #e9ecef;
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            padding: 0.75rem;
+            border: 1px solid #ced4da;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+        }
+
+        .button-group {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 1rem;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+            font-size: 0.8rem;
+            padding: 0.3rem 0.6rem;
+        }
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+
+        .dinner-list table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .dinner-list th,
+        .dinner-list td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+            vertical-align: middle;
+        }
+
+        .dinner-list th {
+            background-color: #e9ecef;
+            font-weight: 600;
+        }
+        
+        .dinner-list td:last-child {
+            text-align: center;
+        }
+
+        .editable {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .editable:hover {
+            background-color: #f0f8ff;
+        }
+        .editing {
+            padding: 0 !important;
+        }
+        .editing input {
+            width: 100%;
+            height: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--primary-color);
+            border-radius: 0;
+        }
+
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .summary-item {
+            background-color: #e9ecef;
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            text-align: center;
+        }
+        .summary-item .label {
+            font-weight: 600;
+            display: block;
+        }
+        .summary-item .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        #summary-remaining .value {
+            color: var(--success-color);
+        }
+        #summary-remaining.over .value {
+            color: var(--danger-color);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>カロリー計算＆目標達成支援</h1>
+
+        <div class="card">
+            <h2>目標設定</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="target-calories">目標合計カロリー (kcal)</label>
+                    <input type="number" id="target-calories" value="1540">
+                </div>
+                <div class="form-group">
+                    <label for="breakfast-calories">朝食の合計カロリー (kcal)</label>
+                    <input type="number" id="breakfast-calories" placeholder="例: 400">
+                </div>
+                <div class="form-group">
+                    <label for="lunch-calories">昼食の合計カロリー (kcal)</label>
+                    <input type="number" id="lunch-calories" placeholder="例: 600">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>固定項目</h2>
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="form-group">
+                    <label for="fixed-rice-amount">ご飯の使用量 (g) - 100gあたり168kcal</label>
+                    <input type="number" id="fixed-rice-amount" value="100">
+                </div>
+                <div class="form-group">
+                    <label for="fixed-juice-cups">ジュースの杯数 (杯) - 1杯あたり146kcal</label>
+                    <input type="number" id="fixed-juice-cups" value="1">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>その他のおかずを追加</h2>
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="form-group">
+                    <label for="calories-per-100g">100gあたりのカロリー (kcal)</label>
+                    <input type="number" id="calories-per-100g" placeholder="例: 108">
+                </div>
+                <div class="form-group">
+                    <label for="amount">使用量 (g)</label>
+                    <input type="number" id="amount" placeholder="例: 200">
+                </div>
+            </div>
+            <div class="button-group">
+                <button id="add-button" class="btn-primary">追加</button>
+            </div>
+        </div>
+        
+        <div class="card dinner-list">
+            <h2>おかずリスト</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>100gあたりのカロリー(kcal)</th>
+                        <th>使用量(g)</th>
+                        <th>カロリー(kcal)</th>
+                        <th>目標との差(g)</th>
+                        <th>削除</th>
+                    </tr>
+                </thead>
+                <tbody id="ingredient-list">
+                    <!-- 食材リストがここに追加されます -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>総合サマリー</h2>
+            <div class="summary">
+                <div class="summary-item" id="summary-b-l">
+                    <span class="label">朝食＋昼食</span>
+                    <span class="value">0 kcal</span>
+                </div>
+                <div class="summary-item" id="summary-dinner">
+                    <span class="label">夕食</span>
+                    <span class="value">0 kcal</span>
+                </div>
+                <div class="summary-item" id="summary-total">
+                    <span class="label">現在の総計</span>
+                    <span class="value">0 kcal</span>
+                </div>
+                <div class="summary-item" id="summary-remaining">
+                    <span class="label">目標までの残り</span>
+                    <span class="value">1540 kcal</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 定数定義
+            const FIXED_RICE_CALORIES_PER_100G = 168;
+            const FIXED_JUICE_CALORIES_PER_CUP = 146;
+
+            // DOM要素の取得
+            const targetCaloriesInput = document.getElementById('target-calories');
+            const breakfastCaloriesInput = document.getElementById('breakfast-calories');
+            const lunchCaloriesInput = document.getElementById('lunch-calories');
+
+            const fixedRiceAmountInput = document.getElementById('fixed-rice-amount');
+            const fixedJuiceCupsInput = document.getElementById('fixed-juice-cups');
+
+            const caloriesPer100gInput = document.getElementById('calories-per-100g');
+            const amountInput = document.getElementById('amount');
+            const addButton = document.getElementById('add-button');
+
+            const ingredientListBody = document.getElementById('ingredient-list');
+
+            const summaryBL = document.querySelector('#summary-b-l .value');
+            const summaryDinner = document.querySelector('#summary-dinner .value');
+            const summaryTotal = document.querySelector('#summary-total .value');
+            const summaryRemaining = document.getElementById('summary-remaining');
+            const summaryRemainingValue = summaryRemaining.querySelector('.value');
+
+            // アプリケーションの状態
+            let ingredients = [];
+            let nextId = 0;
+
+            // --- イベントリスナー ---
+            [targetCaloriesInput, breakfastCaloriesInput, lunchCaloriesInput, fixedRiceAmountInput, fixedJuiceCupsInput].forEach(input => {
+                input.addEventListener('input', updateAllCalculations);
+            });
+
+            addButton.addEventListener('click', addIngredient);
+            ingredientListBody.addEventListener('click', handleTableClick);
+
+            // --- 関数 ---
+            function addIngredient() {
+                const caloriesPer100g = parseFloat(caloriesPer100gInput.value);
+                const amount = parseFloat(amountInput.value);
+
+                if (isNaN(caloriesPer100g) || isNaN(amount) || caloriesPer100g <= 0 || amount <= 0) {
+                    alert('各項目に有効な正の数を入力してください。');
+                    return;
+                }
+                
+                const newId = nextId++;
+                ingredients.push({
+                    id: newId,
+                    name: (ingredients.length + 1).toString(),
+                    caloriesPer100g,
+                    amount
+                });
+
+                caloriesPer100gInput.value = '';
+                amountInput.value = '';
+                caloriesPer100gInput.focus();
+
+                updateAllCalculations();
+            }
+
+            function handleTableClick(event) {
+                const target = event.target;
+
+                if (target.classList.contains('delete-btn')) {
+                    const idToDelete = parseInt(target.dataset.id, 10);
+                    ingredients = ingredients.filter(item => item.id !== idToDelete);
+                    updateAllCalculations();
+                } else if (target.classList.contains('editable')) {
+                    makeCellEditable(target);
+                }
+            }
+
+            function makeCellEditable(td) {
+                if (td.classList.contains('editing')) return;
+                
+                const originalValue = td.textContent;
+                const id = parseInt(td.parentElement.dataset.id, 10);
+                const field = td.dataset.field;
+
+                td.classList.add('editing');
+                td.innerHTML = `<input type="number" value="${originalValue}" />`;
+                
+                const input = td.querySelector('input');
+                input.focus();
+                input.select();
+
+                const save = () => {
+                    const newValue = parseFloat(input.value);
+                    td.classList.remove('editing');
+
+                    const item = ingredients.find(i => i.id === id);
+
+                    if (item && !isNaN(newValue) && newValue > 0) {
+                        item[field] = newValue;
+                        updateAllCalculations();
+                    } else {
+                        renderList(getRemainingCalories());
+                    }
+                };
+
+                input.addEventListener('blur', save);
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        save();
+                    } else if (e.key === 'Escape') {
+                        td.classList.remove('editing');
+                        renderList(getRemainingCalories());
+                    }
+                });
+            }
+            
+            function getFixedItemsCalories() {
+                const riceAmount = parseFloat(fixedRiceAmountInput.value) || 0;
+                const juiceCups = parseFloat(fixedJuiceCupsInput.value) || 0;
+
+                const fixedRiceCalories = (FIXED_RICE_CALORIES_PER_100G / 100) * riceAmount;
+                const fixedJuiceCalories = FIXED_JUICE_CALORIES_PER_CUP * juiceCups;
+                return fixedRiceCalories + fixedJuiceCalories;
+            }
+
+            function getRemainingCalories() {
+                const targetCalories = parseFloat(targetCaloriesInput.value) || 0;
+                const breakfastCalories = parseFloat(breakfastCaloriesInput.value) || 0;
+                const lunchCalories = parseFloat(lunchCaloriesInput.value) || 0;
+                
+                const fixedItemsCalories = getFixedItemsCalories();
+
+                const dynamicDinnerTotal = ingredients.reduce((total, item) => total + (item.caloriesPer100g / 100) * item.amount, 0);
+                const dinnerTotal = dynamicDinnerTotal + fixedItemsCalories;
+
+                return targetCalories - (breakfastCalories + lunchCalories + dinnerTotal);
+            }
+
+            function updateAllCalculations() {
+                const targetCalories = parseFloat(targetCaloriesInput.value) || 0;
+                const breakfastCalories = parseFloat(breakfastCaloriesInput.value) || 0;
+                const lunchCalories = parseFloat(lunchCaloriesInput.value) || 0;
+                
+                const fixedItemsCalories = getFixedItemsCalories();
+
+                const breakfastAndLunchTotal = breakfastCalories + lunchCalories;
+                
+                const dynamicDinnerTotal = ingredients.reduce((total, item) => {
+                    return total + (item.caloriesPer100g / 100) * item.amount;
+                }, 0);
+                
+                const dinnerTotal = dynamicDinnerTotal + fixedItemsCalories;
+
+                const grandTotal = breakfastAndLunchTotal + dinnerTotal;
+                const remainingCalories = targetCalories - grandTotal;
+                
+                ingredients.forEach((item, index) => {
+                    item.name = (index + 1).toString();
+                });
+
+                // サマリーUIを更新
+                summaryBL.textContent = `${breakfastAndLunchTotal.toFixed(0)} kcal`;
+                summaryDinner.textContent = `${dinnerTotal.toFixed(0)} kcal`;
+                summaryTotal.textContent = `${grandTotal.toFixed(0)} kcal`;
+                summaryRemainingValue.textContent = `${remainingCalories.toFixed(0)} kcal`;
+                
+                if (remainingCalories < 0) {
+                    summaryRemaining.classList.add('over');
+                } else {
+                    summaryRemaining.classList.remove('over');
+                }
+
+                renderList(remainingCalories);
+            }
+
+            function renderList(remainingCalories) {
+                ingredientListBody.innerHTML = '';
+
+                if (ingredients.length === 0) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td colspan="6" style="text-align:center; color: #6c757d;">おかずがありません</td>`;
+                    ingredientListBody.appendChild(row);
+                    return;
+                }
+
+                ingredients.forEach(item => {
+                    const itemCalories = (item.caloriesPer100g / 100) * item.amount;
+                    const caloriesPerGram = item.caloriesPer100g / 100;
+                    
+                    let gramDelta = 0;
+                    if (caloriesPerGram > 0) {
+                        gramDelta = remainingCalories / caloriesPerGram;
+                    }
+                    
+                    const row = document.createElement('tr');
+                    row.dataset.id = item.id;
+                    row.innerHTML = `
+                        <td>${item.name}</td>
+                        <td class="editable" data-field="caloriesPer100g">${item.caloriesPer100g.toFixed(1)}</td>
+                        <td class="editable" data-field="amount">${item.amount.toFixed(1)}</td>
+                        <td>${itemCalories.toFixed(1)}</td>
+                        <td>${gramDelta.toFixed(1)}</td>
+                        <td><button class="btn-danger delete-btn" data-id="${item.id}">削除</button></td>
+                    `;
+                    ingredientListBody.appendChild(row);
+                });
+            }
+
+            // 初期表示
+            updateAllCalculations();
+        });
+    </script>
+</body>
+</html>
